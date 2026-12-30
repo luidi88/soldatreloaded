@@ -131,7 +131,7 @@ Server :: struct {
 	end_why:     string,                       // "limit", "nextmap" or "vote", for the hooks; "" until known
 	password:    Maybe(net.Password),          // set while running (/password, a script), over the config's until the server stops
 	hooks:       Hooks,
-	suicides:    [MAX_PLAYERS]Maybe(bool), // a death asked for in the chat (/kill, /brutalkill: brutal) or by an admin (pkill), for the next tick
+	suicides:    [MAX_PLAYERS]Maybe(Death_Asked), // a death asked for in the chat (/kill, /brutalkill) or by an admin (pkill), for the next tick
 	last_joined: Maybe(Slot),             // the person who joined last, for kicklast
 	last_ban:    Maybe(Last_Ban),          // the ban made last, for unbanlast
 	chat_hold:   bool,                     // a script hears a player's line: the server's chat held until the line has gone (chat_release)
@@ -321,6 +321,7 @@ settings_from :: proc(config: ^res.Server_Config, weapons: res.Weapon_Table) -> 
 	// the waves: no minimum is a wait for the wave alone; a maximum under it, none at all
 	s.respawn_min_wave = max(config.server.respawn_min_wave, 0) * game.TICK_RATE
 	s.respawn_max_wave = max(config.server.respawn_max_wave * game.TICK_RATE, s.respawn_min_wave)
+	s.kill_penalty = max(config.server.kill_penalty, 0) * game.TICK_RATE
 	s.max_grenades = clamp(config.server.max_grenades, 0, 5)
 	s.medikit_cooldown = max(config.server.medikit_cooldown, 0) // sv_healthcooldown: seconds, 0 for none
 	s.rope = config.server.rope
@@ -342,10 +343,7 @@ server_pump :: proc(sv: ^Server, dt: f64) -> bool {
 		for &player, i in sv.players do names[i] = utils.short_string_text(&player.name)
 		line_commands(sv, &commands)
 		bots.bots_commands(&sv.bots, sv.game, &names, &commands)
-		for &asked, i in sv.suicides { // a player's /kill, or an admin's pkill of anyone, bots too
-			if brutal, is_asked := asked.?; is_asked do game.world_ask_kill(&sv.game.world, game.Soldier_Id(i), brutal)
-			asked = nil
-		}
+		ask_deaths(sv)
 		game.game_tick(sv.game, &commands)
 		run_after_tick(sv)
 		if sv.hooks.ticked != nil do sv.hooks.ticked(sv.hooks.user)
@@ -646,4 +644,21 @@ next_map_after :: proc(sv: ^Server, current: string) -> string {
 		if name == current do return sv.maps[(i + 1) % len(sv.maps)]
 	}
 	return sv.maps[0]
+}
+
+// A death asked for, for the next tick: torn apart (/brutalkill), and by the player's own
+// word in the chat, which waits the rules' kill_penalty besides its respawn
+// (game.Kill_Asked).
+Death_Asked :: struct {
+	brutal: bool,
+	own:    bool,
+}
+
+// The deaths asked for since the last tick, asked of the world for this one: a player's
+// /kill, or an admin's pkill of anyone, bots too.
+ask_deaths :: proc(sv: ^Server) {
+	for &asked, i in sv.suicides {
+		if death, is_asked := asked.?; is_asked do game.world_ask_kill(&sv.game.world, game.Soldier_Id(i), death.brutal, death.own)
+		asked = nil
+	}
 }

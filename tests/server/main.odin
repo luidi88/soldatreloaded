@@ -904,7 +904,7 @@ respawn_at_once :: proc(t: ^testing.T) {
 	}
 	if !testing.expect(t, !soldier.vitals.dead, "the bot is placed") do return
 	life := soldier.vitals.life
-	sv.suicides[slot] = false
+	sv.suicides[slot] = server.Death_Asked{}
 	ticks := 0
 	for ticks < game.TICK_RATE {
 		server.server_pump(sv, server.TICK_SECONDS)
@@ -967,7 +967,7 @@ no_guns :: proc(t: ^testing.T) {
 	testing.expect_value(t, soldier.arsenal.secondary.weapon, res.Weapon.Punch)
 
 	// and placed again after a death, the same
-	sv.suicides[slot] = false
+	sv.suicides[slot] = server.Death_Asked{}
 	life := soldier.vitals.life
 	for _ in 0 ..< 10 * game.TICK_RATE {
 		server.server_pump(sv, server.TICK_SECONDS)

@@ -149,6 +149,7 @@ round_rules :: proc(round: ^Round, settings: ^Game_Settings) -> Rules {
 		respawn_time     = 0 if run else settings.respawn_time,
 		respawn_min_wave = 0 if run else settings.respawn_min_wave,
 		respawn_max_wave = 0 if run else settings.respawn_max_wave,
+		kill_penalty     = 0 if run else settings.kill_penalty, // a run's retry is a death asked for
 		max_grenades     = 0 if run else settings.max_grenades,
 		rope             = settings.mode == .Rope_Run || (settings.rope && !run),
 		downroll         = settings.downroll,

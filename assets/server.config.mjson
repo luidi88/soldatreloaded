@@ -35,6 +35,8 @@ server: {
   respawn_min_wave: 2
   // seconds a death waits at most, its wave and all; the waves come this minus respawn_min_wave apart
   respawn_max_wave: 4
+  // seconds a player's own /kill or /brutalkill waits besides its respawn, so it stays the way out of a wall rather than a quicker way back to the base or around a death; 0 for none. Not in Run or Rope Run, whose retry is one, nor for an admin's pkill
+  kill_penalty: 4
   // the bots lead every shot as the game will fly it, at the head, the chest or the legs; false for the original's aim, a guess spread by each bot's accuracy
   aimbot_bots: false
   // with aimbot_bots, the percent of shots a bot of typical accuracy throws wide on purpose; a sharper bot fewer, a sloppier more, by its profile and the difficulty; 0 none

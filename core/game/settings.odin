@@ -35,6 +35,7 @@ Game_Settings :: struct {
 	respawn_time:     i32,  // ticks: sv_respawntime, which only a medikit's timeout is reckoned from, and it never runs out
 	respawn_min_wave: i32,  // ticks every death waits, besides its wave (sv_respawntime_minwave)
 	respawn_max_wave: i32,  // ticks a death waits at most, its wave and all (sv_respawntime_maxwave)
+	kill_penalty:     i32,  // ticks a player's own /kill or /brutalkill waits besides its respawn
 	max_grenades:     i32,
 	guns_off:         res.Weapon_Set, // the guns no soldier is given: none, every one on
 	medikit_cooldown: i32,  // seconds before a second medikit (sv_healthcooldown; a server config setting)
@@ -54,6 +55,7 @@ DEFAULT_GAME_SETTINGS :: Game_Settings {
 	respawn_time     = 180,
 	respawn_min_wave = 120,
 	respawn_max_wave = 240,
+	kill_penalty     = 240,
 	max_grenades     = 2,
 	medikit_cooldown = 2,
 	rope             = false,

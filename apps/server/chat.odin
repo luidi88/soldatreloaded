@@ -52,7 +52,7 @@ chat :: proc(sv: ^Server, slot: game.Soldier_Id, e: ^net.Event) {
 			if text == "!fail" {
 				// The run mini-game's quick retry, as the old runmode script had: a fresh
 				// start without a chat line reaching anyone.
-				sv.suicides[slot] = false
+				sv.suicides[slot] = Death_Asked{} // the retry: no penalty, as for the run's own reload
 				return
 			}
 			if run_command(sv, slot, text) do return
@@ -141,7 +141,7 @@ player_command :: proc(sv: ^Server, slot: game.Soldier_Id, text: string) {
 		// the body apart
 		soldier := &sv.game.world.soldiers[slot]
 		if !soldier.active || soldier.vitals.dead do return
-		sv.suicides[slot] = lower == "brutalkill"
+		sv.suicides[slot] = Death_Asked{brutal = lower == "brutalkill", own = true}
 	case "f", "friends":
 		social_friends_chat(sv, slot, rest)
 	case "c", "clan":

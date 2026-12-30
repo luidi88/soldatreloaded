@@ -27,7 +27,7 @@ judge :: proc(world: ^World, resources: ^Resources, authority: ^Authority, out: 
 			weapon  = .Punch, // none: the original's HealthHit with a What of -1 (ServerCommands.pas)
 			amount  = BRUTAL_KILL_WOUND if asked.brutal else KILL_WOUND,
 			pos     = soldier.body.pos,
-		}, out)
+		}, out, wait = world.rules.kill_penalty if asked.own else 0)
 	}
 	sa.clear(&world.kills_asked)
 
@@ -119,28 +119,31 @@ rule :: proc(world: ^World, resources: ^Resources, ruling: Ruling, out: ^Tick_Ou
 }
 
 // A hit lands (the C game's damage_apply): its shove and spray on every machine, then,
-// where this machine decides, its wound.
+// where this machine decides, its wound. `wait`: ticks a death it deals waits besides.
 @(private = "file")
-hit_land :: proc(world: ^World, resources: ^Resources, authority: ^Authority, hit: Hit, out: ^Tick_Output) {
+hit_land :: proc(world: ^World, resources: ^Resources, authority: ^Authority, hit: Hit, out: ^Tick_Output, wait: i32 = 0) {
 	if !world.soldiers[hit.target].active do return
 	soldier_shove(world, resources, hit)
-	if authority != nil do judge_hit(world, resources, hit, out)
+	if authority != nil do judge_hit(world, resources, hit, out, wait)
 }
 
 // A death asked for from outside the step: by the player's own word (/kill), or an
 // admin's. The original's /kill is a wound of 150 by the gun in hand, which kills
 // without tearing the body apart; /brutalkill one of 3423, which does. Landed by the
-// referee at the next step; nothing for one not alive.
+// referee at the next step; nothing for one not alive. One the player asked for itself
+// (`own`) waits the rules' kill_penalty besides its respawn: /kill is the way out of a
+// wall one is stuck in, not a quicker way back to the base, nor around a death coming.
 Kill_Asked :: struct {
 	soldier: Soldier_Id,
 	brutal:  bool,
+	own:     bool,
 }
 
 KILL_WOUND :: 150.0
 BRUTAL_KILL_WOUND :: 3423.0
 
-world_ask_kill :: proc(world: ^World, id: Soldier_Id, brutal: bool) {
-	if sa.space(world.kills_asked) > 0 do sa.push_back(&world.kills_asked, Kill_Asked{id, brutal})
+world_ask_kill :: proc(world: ^World, id: Soldier_Id, brutal: bool, own := false) {
+	if sa.space(world.kills_asked) > 0 do sa.push_back(&world.kills_asked, Kill_Asked{id, brutal, own})
 }
 
 // Suicide is a hit on oneself, applied like any other, and a brutal one.
@@ -219,7 +222,7 @@ hit_damage :: proc(world: ^World, hit: Hit) -> f32 {
 // regenerating polygon's, as the original's HealthHit takes its -2 (soldier_hurt keeps
 // the health at its fullest).
 @(private = "file")
-judge_hit :: proc(world: ^World, resources: ^Resources, hit: Hit, out: ^Tick_Output) {
+judge_hit :: proc(world: ^World, resources: ^Resources, hit: Hit, out: ^Tick_Output, wait: i32 = 0) {
 	if hit.amount == 0 || !wounds(world, hit) do return
 	target := &world.soldiers[hit.target]
 	damage := Damage {
@@ -264,7 +267,7 @@ judge_hit :: proc(world: ^World, resources: ^Resources, hit: Hit, out: ^Tick_Out
 		distance  = hit.distance,
 		airtime   = hit.airtime,
 		ricochets = hit.ricochets,
-		respawn   = world.wave + world.rules.respawn_min_wave,
+		respawn   = world.wave + world.rules.respawn_min_wave + wait,
 		kills     = kills,
 	}, out)
 }

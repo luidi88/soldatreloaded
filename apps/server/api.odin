@@ -505,7 +505,7 @@ l_kill :: proc "c" (L: ^lua.State) -> c.int {
 		soldier := &sv.game.world.soldiers[slot]
 		alive = soldier.active && !soldier.vitals.dead && soldier.team != .Spectator
 	}
-	if alive do sv.suicides[slot] = false // a kill, not a brutal one
+	if alive do sv.suicides[slot] = Death_Asked{} // a kill, not a brutal one, nor the player's own
 	lua.pushboolean(L, b32(alive))
 	return 1
 }

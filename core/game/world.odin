@@ -80,6 +80,7 @@ Rules :: struct {
 	respawn_time:     i32,  // ticks
 	respawn_min_wave: i32,  // ticks
 	respawn_max_wave: i32,  // ticks
+	kill_penalty:     i32,  // ticks a death the player asked for itself waits besides (referee.odin)
 	max_grenades:     i32,
 	medikit_cooldown: i32,  // ticks
 	rope:             bool, // the rope gear is allowed (sv_rope); off, a rope soldier's boots are jets
