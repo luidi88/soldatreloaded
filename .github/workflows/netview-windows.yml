@@ -1,0 +1,43 @@
+name: netview for Windows
+
+# The netview (apps/netview), built for Windows and packed with the game's assets it
+# draws from, to download from the run's page: unpack it, put .nettrace runs in
+# build\netlab next to netview.exe, and start netview.bat (or drop a .nettrace on it).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  netview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          # ODIN_FLAGS is one argument (it may hold several linker flags): quoted.
+          odin build apps/netview -o:speed ${ODIN_FLAGS:+"$ODIN_FLAGS"} -out:netview.exe
+      - name: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=netview-windows
+          mkdir -p "$stage/build/netlab"
+          cp netview.exe "$stage/"
+          cp -r assets "$stage/"
+          cp license.md "$stage/"
+          printf '%s\r\n' '@echo off' 'cd /d "%~dp0"' 'netview.exe %*' > "$stage/netview.bat"
+          printf '%s\r\n' \
+            'netview: a netlab run looked at, tick by tick.' \
+            '' \
+            'Put .nettrace files in build\netlab, next to netview.exe, and start netview.bat to pick one,' \
+            'or drop a .nettrace file on netview.bat to open it.' > "$stage/README.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: netview-windows
+          path: netview-windows
