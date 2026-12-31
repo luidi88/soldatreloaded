@@ -6,6 +6,8 @@ name: netview for Windows
 
 on:
   workflow_dispatch:
+  push:
+    branches: [netview-windows]
 
 permissions:
   contents: read
